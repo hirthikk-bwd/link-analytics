@@ -5,7 +5,7 @@ from datetime import timedelta
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Link, utcnow
+from app.models import ClickHourly, Link, utcnow
 
 ALPHABET = string.ascii_letters + string.digits
 CODE_LENGTH = 7
@@ -39,6 +39,10 @@ def get_link(db: Session, code: str) -> Link | None:
 
 
 def purge_expired(db: Session) -> int:
-    count = db.query(Link).filter(Link.expires_at <= utcnow()).delete()
+    expired = [c for (c,) in db.query(Link.code).filter(Link.expires_at <= utcnow())]
+    if not expired:
+        return 0
+    db.query(ClickHourly).filter(ClickHourly.code.in_(expired)).delete(synchronize_session=False)
+    db.query(Link).filter(Link.code.in_(expired)).delete(synchronize_session=False)
     db.commit()
-    return count
+    return len(expired)
