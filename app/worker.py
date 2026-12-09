@@ -87,3 +87,27 @@ class WorkerThread(threading.Thread):
 
     def stop(self) -> None:
         self._stop_event.set()
+
+
+class PurgeThread(threading.Thread):
+    """Deletes expired links (and their click rows) so the free database does not grow forever."""
+
+    def __init__(self, session_factory: sessionmaker, interval_s: float = 600.0):
+        super().__init__(daemon=True, name="link-purge")
+        self.session_factory = session_factory
+        self.interval_s = interval_s
+        self._stop_event = threading.Event()
+
+    def run(self) -> None:
+        from app.shortener import purge_expired
+
+        while not self._stop_event.is_set():
+            try:
+                with self.session_factory() as db:
+                    purge_expired(db)
+            except Exception:
+                log.exception("purge failed")
+            self._stop_event.wait(self.interval_s)
+
+    def stop(self) -> None:
+        self._stop_event.set()

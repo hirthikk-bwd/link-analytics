@@ -9,4 +9,4 @@ venv/
 .env
 .ruff_cache/
 *.db
-.forge/
+.forge/loadtest/results/*.txt

@@ -16,12 +16,12 @@ from app import metrics
 from app.broker import ClickBroker, ClickEvent, RedisStreamBroker
 from app.cache import LinkCache, make_redis
 from app.config import settings
-from app.db import Base, SessionLocal, engine, get_db
+from app.db import SessionLocal, get_db, init_schema
 from app.models import ClickHourly
 from app.ratelimit import TokenBucket
 from app.shortener import create_link, get_link
 from app.urlcheck import InvalidUrl, validate_url
-from app.worker import WorkerThread
+from app.worker import PurgeThread, WorkerThread
 
 
 class CreateLink(BaseModel):
@@ -48,7 +48,7 @@ def client_ip(request: Request) -> str:
 
 
 def create_app(redis_client: redis.Redis | None = None, broker: ClickBroker | None = None):
-    Base.metadata.create_all(engine)
+    init_schema()
     client = redis_client if redis_client is not None else make_redis(settings.redis_url)
     if broker is None and client is not None:
         broker = RedisStreamBroker(client, settings.stream_name, settings.stream_group)
@@ -58,13 +58,16 @@ def create_app(redis_client: redis.Redis | None = None, broker: ClickBroker | No
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        worker = None
-        if settings.run_worker and broker is not None:
-            worker = WorkerThread(broker, SessionLocal)
-            worker.start()
+        threads = []
+        if settings.run_worker:
+            threads.append(PurgeThread(SessionLocal))
+            if broker is not None:
+                threads.append(WorkerThread(broker, SessionLocal))
+        for t in threads:
+            t.start()
         yield
-        if worker is not None:
-            worker.stop()
+        for t in threads:
+            t.stop()
 
     app = FastAPI(title="link-analytics", lifespan=lifespan)
     origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]

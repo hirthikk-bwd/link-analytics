@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Link Analytics: a URL shortener with live click stats</title>
+  <meta name="description" content="Event-driven URL shortener: Redis cache, token-bucket rate limiting, Redis Streams worker, PostgreSQL aggregates.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Link Analytics</h1>
+    <p class="lead">Shorten a URL, click it, and watch the numbers move. Each redirect queues a click event; a background worker aggregates clicks by hour and referrer into PostgreSQL.</p>
+    <p id="status" class="status" data-state="checking">Checking API&hellip;</p>
+  </header>
+
+  <section class="card">
+    <h2>1. Create a short link</h2>
+    <form id="create-form">
+      <input id="url" type="url" required placeholder="https://example.com/some/long/page" autocomplete="off">
+      <button type="submit">Shorten</button>
+    </form>
+    <p id="create-error" class="error" hidden></p>
+    <p class="hint">Demo links expire after 24 hours. Creation is rate-limited per IP.</p>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2>2. Click it</h2>
+    <p>Short link: <a id="short-url" href="#" target="_blank" rel="noopener"></a></p>
+    <p class="hint">Expires <span id="expires"></span></p>
+    <div class="row">
+      <button id="open-btn" type="button">Open in new tab</button>
+      <button id="burst-btn" type="button">Send 5 test clicks</button>
+    </div>
+  </section>
+
+  <section class="card" id="stats" hidden>
+    <h2>3. Live stats</h2>
+    <p class="big"><span id="total">0</span> <small>total clicks</small></p>
+    <div id="chart" aria-label="Clicks per hour"></div>
+    <h3>Referrers</h3>
+    <ul id="referrers" class="refs"></ul>
+    <p class="hint">Updates every 2 seconds. Counts appear after the worker has processed the queue.</p>
+  </section>
+
+  <section class="card">
+    <h2>How it works</h2>
+<pre class="diagram">click &rarr; FastAPI &rarr; token bucket (Redis) &rarr; cache (Redis) &rarr; 302 redirect
+                              &darr; miss
+                          PostgreSQL
+FastAPI &rarr; XADD click event &rarr; Redis Stream &rarr; worker &rarr; PostgreSQL hourly totals &rarr; stats API</pre>
+    <ul>
+      <li><b>Cache-aside</b> redirects: a hit never touches the database; a Redis outage falls back to PostgreSQL.</li>
+      <li><b>Token-bucket</b> rate limiter in one atomic Lua call, failing open if Redis is down.</li>
+      <li><b>Redis Streams</b> consumer group: at-least-once delivery, acks, and recovery of events from a crashed consumer.</li>
+      <li>Prometheus metrics for latency, cache hit ratio, rate limiting and consumer lag.</li>
+    </ul>
+    <p class="hint">Source and measured load-test results are in the GitHub repository.</p>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
