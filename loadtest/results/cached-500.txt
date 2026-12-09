@@ -1,0 +1,25 @@
+ Container link-analytics-k6-run-cdb12f80fbbb Creating 
+ Container link-analytics-k6-run-cdb12f80fbbb Created 
+time="2026-12-09T06:01:11Z" level=warning msg="Insufficient VUs, reached 400 active VUs and cannot initialize more" executor=constant-arrival-rate scenario=redirects
+
+     ✓ is 302
+
+     checks.........................: 100.00% 8602 out of 8602
+     data_received..................: 1.2 MB  55 kB/s
+     data_sent......................: 697 kB  31 kB/s
+     dropped_iterations.............: 1398    61.497834/s
+     http_req_blocked...............: avg=29.97µs  med=3.25µs   p(90)=7.66µs  p(95)=38.26µs p(99)=309.01µs max=34.95ms
+     http_req_connecting............: avg=21.83µs  med=0s       p(90)=0s      p(95)=0s      p(99)=215.36µs max=34.8ms 
+     http_req_duration..............: avg=824.22ms med=904.47ms p(90)=1.03s   p(95)=1.13s   p(99)=2.67s    max=2.7s   
+       { expected_response:true }...: avg=824.22ms med=904.47ms p(90)=1.03s   p(95)=1.13s   p(99)=2.67s    max=2.7s   
+   ✓ http_req_failed................: 0.00%   0 out of 8603
+     http_req_receiving.............: avg=57.4µs   med=49.94µs  p(90)=81.02µs p(95)=93.86µs p(99)=135.69µs max=1.03ms 
+     http_req_sending...............: avg=32.53µs  med=27.75µs  p(90)=40.91µs p(95)=51.26µs p(99)=274.83µs max=1.04ms 
+     http_req_tls_handshaking.......: avg=0s       med=0s       p(90)=0s      p(95)=0s      p(99)=0s       max=0s     
+     http_req_waiting...............: avg=824.13ms med=904.39ms p(90)=1.03s   p(95)=1.13s   p(99)=2.67s    max=2.7s   
+     http_reqs......................: 8603    378.444827/s
+     iteration_duration.............: avg=761.7ms  med=897.85ms p(90)=1.01s   p(95)=1.04s   p(99)=1.14s    max=1.17s  
+     iterations.....................: 8602    378.400837/s
+     vus............................: 396     min=84           max=400
+     vus_max........................: 400     min=85           max=400
+

@@ -1,0 +1,28 @@
+ Container link-analytics-k6-run-38bf3f1f7c0c Creating 
+ Container link-analytics-k6-run-38bf3f1f7c0c Created 
+time="2026-12-09T06:04:04Z" level=warning msg="Insufficient VUs, reached 400 active VUs and cannot initialize more" executor=constant-arrival-rate scenario=redirects
+
+     ✗ is 302
+      ↳  81% — ✓ 112 / ✗ 25
+
+     checks.........................: 81.75% 112 out of 137
+     data_received..................: 21 kB  384 B/s
+     data_sent......................: 44 kB  811 B/s
+     dropped_iterations.............: 15507  284.92179/s
+     http_req_blocked...............: avg=1.23ms  med=151.15µs p(90)=312.55µs p(95)=494.75µs p(99)=32.49ms  max=36.32ms 
+     http_req_connecting............: avg=1.18ms  med=122.11µs p(90)=212.29µs p(95)=259.64µs p(99)=32.4ms   max=36.14ms 
+     http_req_duration..............: avg=10.15s  med=166.1ms  p(90)=32.36s   p(95)=32.4s    p(99)=32.41s   max=32.41s  
+       { expected_response:true }...: avg=5.25s   med=130.37ms p(90)=32.23s   p(95)=32.36s   p(99)=32.39s   max=32.4s   
+   ✗ http_req_failed................: 18.11% 25 out of 138
+     http_req_receiving.............: avg=66.47µs med=55.4µs   p(90)=81.26µs  p(95)=97.91µs  p(99)=355.38µs max=478.71µs
+     http_req_sending...............: avg=42.26µs med=31.09µs  p(90)=70.32µs  p(95)=95.41µs  p(99)=218.9µs  max=276.16µs
+     http_req_tls_handshaking.......: avg=0s      med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting...............: avg=10.15s  med=166.05ms p(90)=32.36s   p(95)=32.4s    p(99)=32.41s   max=32.41s  
+     http_reqs......................: 138    2.535578/s
+     iteration_duration.............: avg=9.55s   med=166.47ms p(90)=30.21s   p(95)=30.24s   p(99)=30.26s   max=30.27s  
+     iterations.....................: 137    2.517204/s
+     vus............................: 357    min=343        max=400
+     vus_max........................: 400    min=344        max=400
+
+time="2026-12-09T06:04:58Z" level=error msg="thresholds on metrics 'http_req_failed' have been crossed"
+

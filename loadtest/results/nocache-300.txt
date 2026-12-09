@@ -1,0 +1,23 @@
+ Container link-analytics-k6-run-683a00f50b86 Creating 
+ Container link-analytics-k6-run-683a00f50b86 Created 
+
+     ✓ is 302
+
+     checks.........................: 100.00% 6001 out of 6001
+     data_received..................: 870 kB  39 kB/s
+     data_sent......................: 534 kB  24 kB/s
+     http_req_blocked...............: avg=8.04µs  med=3.48µs  p(90)=6.1µs   p(95)=9.05µs  p(99)=52.63µs  max=1.67ms  
+     http_req_connecting............: avg=1.96µs  med=0s      p(90)=0s      p(95)=0s      p(99)=0s       max=972.74µs
+     http_req_duration..............: avg=5.68ms  med=1.87ms  p(90)=8.26ms  p(95)=28.94ms p(99)=53.79ms  max=1.6s    
+       { expected_response:true }...: avg=5.68ms  med=1.87ms  p(90)=8.26ms  p(95)=28.94ms p(99)=53.79ms  max=1.6s    
+   ✓ http_req_failed................: 0.00%   0 out of 6002
+     http_req_receiving.............: avg=60.66µs med=54.26µs p(90)=81.88µs p(95)=96.92µs p(99)=136.84µs max=756.65µs
+     http_req_sending...............: avg=34.31µs med=28.45µs p(90)=39.79µs p(95)=47.71µs p(99)=282.9µs  max=693.23µs
+     http_req_tls_handshaking.......: avg=0s      med=0s      p(90)=0s      p(95)=0s      p(99)=0s       max=0s      
+     http_req_waiting...............: avg=5.58ms  med=1.79ms  p(90)=8.1ms   p(95)=28.85ms p(99)=53.71ms  max=1.6s    
+     http_reqs......................: 6002    270.013685/s
+     iteration_duration.............: avg=5.08ms  med=1.99ms  p(90)=8.42ms  p(95)=28.83ms p(99)=52.53ms  max=91.81ms 
+     iterations.....................: 6001    269.968698/s
+     vus............................: 1       min=0            max=7 
+     vus_max........................: 50      min=50           max=50
+
