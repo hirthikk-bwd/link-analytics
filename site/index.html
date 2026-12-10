@@ -4,61 +4,115 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Link Analytics: a URL shortener with live click stats</title>
-  <meta name="description" content="Event-driven URL shortener: Redis cache, token-bucket rate limiting, Redis Streams worker, PostgreSQL aggregates.">
+  <meta name="description" content="Event-driven URL shortener with Redis cache, token-bucket rate limiting, a Redis Streams worker and PostgreSQL aggregates.">
+  <meta name="theme-color" content="#0d0f0c">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <header>
-    <h1>Link Analytics</h1>
-    <p class="lead">Shorten a URL, click it, and watch the numbers move. Each redirect queues a click event; a background worker aggregates clicks by hour and referrer into PostgreSQL.</p>
-    <p id="status" class="status" data-state="checking">Checking API&hellip;</p>
-  </header>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="./" aria-label="Link Analytics home"><span class="mark" aria-hidden="true"></span>Link Analytics</a>
+    <nav class="top-nav" aria-label="Project links">
+      <a href="#how">How it works</a>
+      <a href="#results">Load test</a>
+      <a href="https://github.com/hirthikk-bwd/link-analytics" rel="noopener">Source</a>
+    </nav>
+    <p id="status" class="pill" data-state="checking" role="status"><span class="dot" aria-hidden="true"></span><span id="status-text">Checking API&hellip;</span></p>
+  </div>
+</header>
 
-  <section class="card">
-    <h2>1. Create a short link</h2>
-    <form id="create-form">
-      <input id="url" type="url" required placeholder="https://example.com/some/long/page" autocomplete="off">
-      <button type="submit">Shorten</button>
-    </form>
-    <p id="create-error" class="error" hidden></p>
-    <p class="hint">Demo links expire after 24 hours. Creation is rate-limited per IP.</p>
+<main>
+  <section class="wrap intro">
+    <h1>Shorten a link. <em>Watch the clicks arrive.</em></h1>
+    <p class="lead">Every redirect puts a click event on a queue. A background worker counts them by hour and referrer into PostgreSQL, and the panel on the right reads it back live.</p>
   </section>
 
-  <section class="card" id="result" hidden>
-    <h2>2. Click it</h2>
-    <p>Short link: <a id="short-url" href="#" target="_blank" rel="noopener"></a></p>
-    <p class="hint">Expires <span id="expires"></span></p>
-    <div class="row">
-      <button id="open-btn" type="button">Open in new tab</button>
-      <button id="burst-btn" type="button">Send 5 test clicks</button>
+  <section class="wrap app" aria-label="Demo">
+    <div class="panel controls">
+      <h2 class="step"><span>1</span>Create</h2>
+      <form id="create-form" novalidate>
+        <label for="url">Long URL</label>
+        <div class="field">
+          <input id="url" name="url" type="url" inputmode="url" required placeholder="https://example.com/a/very/long/page" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="submit" class="btn primary">Shorten</button>
+        </div>
+        <p id="create-error" class="error" role="alert" hidden></p>
+      </form>
+      <p class="note">Public demo: links expire after 24 hours and creation is rate limited per IP.</p>
+
+      <div id="result" class="result" hidden>
+        <h2 class="step"><span>2</span>Click it</h2>
+        <div class="short">
+          <a id="short-url" href="#" target="_blank" rel="noopener"></a>
+          <button id="copy-btn" type="button" class="btn ghost small">Copy</button>
+        </div>
+        <p class="note">Expires <span id="expires"></span></p>
+        <div class="actions">
+          <button id="open-btn" type="button" class="btn">Open in new tab</button>
+          <button id="burst-btn" type="button" class="btn">Send 5 test clicks</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel monitor" aria-live="polite">
+      <div class="monitor-head">
+        <h2 class="step">Live stats</h2>
+        <p class="live"><span class="dot" aria-hidden="true"></span><span id="updated">Waiting for a link</span></p>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num" id="total">0</div>
+        <div class="kpi-label">total clicks</div>
+      </div>
+      <h3>Clicks per hour</h3>
+      <div id="chart" class="chart" role="img" aria-label="Clicks per hour"></div>
+      <p id="chart-empty" class="empty">Create a link and click it. Counts appear after the worker has processed the queue.</p>
+      <h3>Referrers</h3>
+      <ul id="referrers" class="refs"></ul>
     </div>
   </section>
 
-  <section class="card" id="stats" hidden>
-    <h2>3. Live stats</h2>
-    <p class="big"><span id="total">0</span> <small>total clicks</small></p>
-    <div id="chart" aria-label="Clicks per hour"></div>
-    <h3>Referrers</h3>
-    <ul id="referrers" class="refs"></ul>
-    <p class="hint">Updates every 2 seconds. Counts appear after the worker has processed the queue.</p>
+  <section id="how" class="wrap block">
+    <h2 class="section">How it works</h2>
+    <ol class="flow">
+      <li><b>Request</b><span>FastAPI receives <code>GET /abc123</code></span></li>
+      <li><b>Rate limit</b><span>Token bucket in Redis, one atomic Lua call</span></li>
+      <li><b>Cache</b><span>Redis hit skips the database; a miss reads PostgreSQL</span></li>
+      <li><b>Redirect</b><span>302 sent immediately; the click is queued afterwards</span></li>
+      <li><b>Queue</b><span>Redis Streams consumer group, at-least-once</span></li>
+      <li><b>Worker</b><span>Adds clicks into hourly totals in PostgreSQL, then acks</span></li>
+    </ol>
+    <ul class="facts">
+      <li>If Redis goes down, redirects fall back to PostgreSQL and the limiter fails open.</li>
+      <li>Events from a crashed consumer are claimed by another, so none are dropped.</li>
+      <li>Prometheus metrics cover latency, cache hit ratio, rate limiting and consumer lag.</li>
+    </ul>
   </section>
 
-  <section class="card">
-    <h2>How it works</h2>
-<pre class="diagram">click &rarr; FastAPI &rarr; token bucket (Redis) &rarr; cache (Redis) &rarr; 302 redirect
-                              &darr; miss
-                          PostgreSQL
-FastAPI &rarr; XADD click event &rarr; Redis Stream &rarr; worker &rarr; PostgreSQL hourly totals &rarr; stats API</pre>
-    <ul>
-      <li><b>Cache-aside</b> redirects: a hit never touches the database; a Redis outage falls back to PostgreSQL.</li>
-      <li><b>Token-bucket</b> rate limiter in one atomic Lua call, failing open if Redis is down.</li>
-      <li><b>Redis Streams</b> consumer group: at-least-once delivery, acks, and recovery of events from a crashed consumer.</li>
-      <li>Prometheus metrics for latency, cache hit ratio, rate limiting and consumer lag.</li>
-    </ul>
-    <p class="hint">Source and measured load-test results are in the GitHub repository.</p>
+  <section id="results" class="wrap block">
+    <h2 class="section">Load test results</h2>
+    <p class="lead small">Measured locally with k6 on a laptop (Docker, one uvicorn process, one 20 s run per row). Indicative, not benchmark-grade.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Target</th><th>Cache</th><th>Achieved</th><th>p95</th><th>Errors</th></tr></thead>
+        <tbody>
+          <tr><td>300 req/s</td><td>on</td><td>268 req/s</td><td>17 ms</td><td>0%</td></tr>
+          <tr><td>300 req/s</td><td>off</td><td>270 req/s</td><td>29 ms</td><td>0%</td></tr>
+          <tr><td>500 req/s</td><td>on</td><td>378 req/s</td><td>1.1 s</td><td>0%</td></tr>
+          <tr class="bad"><td>500 req/s</td><td>off</td><td>3 req/s</td><td>32 s</td><td>17%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Takeaway: at low load the cache barely changes latency. Its job is protecting the database: without it, the 15-connection pool saturates and requests time out.</p>
   </section>
 </main>
+
+<footer class="wrap foot">
+  <p>Built by Hirthik Kumar. FastAPI, PostgreSQL (Neon), Redis Cloud, Cloudflare. <a href="https://github.com/hirthikk-bwd/link-analytics" rel="noopener">Source on GitHub</a>.</p>
+  <p>The API runs on a free tier and sleeps when idle, so the first request can take up to a minute.</p>
+</footer>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>
