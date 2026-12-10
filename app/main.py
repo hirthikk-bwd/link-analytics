@@ -85,7 +85,17 @@ def create_app(redis_client: redis.Redis | None = None, broker: ClickBroker | No
 
     @app.get("/health")
     def health() -> dict:
-        return {"status": "ok", "env": settings.app_env, "cache": client is not None}
+        info: dict = {"status": "ok", "env": settings.app_env, "cache": client is not None}
+        if client is not None:
+            try:
+                client.ping()
+                client.xinfo_stream(settings.stream_name) if client.exists(
+                    settings.stream_name
+                ) else None
+                info["redis"] = "ok"
+            except redis.RedisError as exc:
+                info["redis"] = type(exc).__name__  # class only: never echo the message
+        return info
 
     @app.get("/metrics")
     def prometheus() -> Response:
