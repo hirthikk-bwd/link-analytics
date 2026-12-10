@@ -1,5 +1,8 @@
 # Link Analytics
 
+**Live demo:** https://link-analytics.hirthik-webdev.workers.dev (site) | API: https://link-analytics-api-q0qs.onrender.com/health
+Hosted on free tiers (Cloudflare, Render, Neon, Redis Cloud): the first request after idle can take up to a minute.
+
 A URL shortener with live click analytics, built to show backend engineering: caching, rate
 limiting, an event queue with a worker, aggregation in PostgreSQL, metrics, and load testing.
 
@@ -65,5 +68,5 @@ saturates. Below saturation the cache does **not** reduce median latency on loca
 
 - One uvicorn process; at-least-once (not exactly-once) click counting.
 - Rate limits key on client IP; behind a proxy set `TRUST_PROXY=true`.
-- Free-tier Redis caps (about 100 ops/s) bound the hosted demo's throughput.
+- Free-tier Redis caps (about 100 ops/s) bound the hosted demo's throughput. Redis Cloud free has no persistence, so queued clicks not yet processed could be lost on a Redis restart (links and hourly totals live in Postgres).
 - Deployment steps: `docs/deploy.md`.
