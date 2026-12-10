@@ -39,6 +39,12 @@ def referrer_host(header: str | None) -> str:
     return host[:255] or "direct"
 
 
+def parse_origins(raw: str) -> list[str]:
+    """Split CORS_ORIGINS; tolerate spaces, quotes and trailing slashes (Origin has none)."""
+    items = (o.strip().strip("\"'").rstrip("/") for o in raw.replace(";", ",").split(","))
+    return [o for o in items if o]
+
+
 def client_ip(request: Request) -> str:
     if settings.trust_proxy:
         forwarded = request.headers.get("x-forwarded-for", "")
@@ -70,7 +76,7 @@ def create_app(redis_client: redis.Redis | None = None, broker: ClickBroker | No
             t.stop()
 
     app = FastAPI(title="link-analytics", lifespan=lifespan)
-    origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+    origins = parse_origins(settings.cors_origins)
     app.add_middleware(
         CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"]
     )
