@@ -4,6 +4,8 @@ import redis
 def make_redis(url: str) -> redis.Redis | None:
     if not url:
         return None
+    if not url.startswith(("redis://", "rediss://", "unix://")):
+        raise ValueError("REDIS_URL must start with redis:// or rediss:// (value not shown)")
     return redis.Redis.from_url(
         url, decode_responses=True, socket_timeout=1.0, socket_connect_timeout=1.0
     )
